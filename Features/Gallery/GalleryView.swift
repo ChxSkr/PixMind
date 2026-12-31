@@ -1,4 +1,5 @@
 import Photos
+import PhotosUI
 import SwiftUI
 
 /// 相册主页面：权限门控 + 网格展示。
