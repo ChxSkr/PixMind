@@ -1,0 +1,56 @@
+name: PixMind CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 检查构建环境
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          sw_vers
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 编译（iOS Simulator，通用目标）
+        run: |
+          xcodebuild -project PixMind.xcodeproj \
+            -scheme PixMind \
+            -destination 'generic/platform=iOS Simulator' \
+            -quiet \
+            build
+
+      - name: 自动选择可用模拟器并运行单元测试
+        run: |
+          SIM_NAME=$(xcrun simctl list devices available | grep -E '^ *iPhone' | head -1 | sed -e 's/^ *//' -e 's/ (.*//')
+          echo "使用模拟器: $SIM_NAME"
+          xcodebuild -project PixMind.xcodeproj \
+            -scheme PixMind \
+            -destination "platform=iOS Simulator,name=$SIM_NAME,OS=latest" \
+            -quiet \
+            test
+
+      - name: 上传测试结果（失败时用于排查）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xctest-results
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
