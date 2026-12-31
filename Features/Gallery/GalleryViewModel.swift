@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Photos
 
 /// 相册页 ViewModel：持有数量统计，监听图库变化通知并自动刷新。
 @MainActor
